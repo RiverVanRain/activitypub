@@ -406,7 +406,7 @@ class ActivityPubUtility
 
         if (elgg_is_active_plugin('theme')) {
             $svc = elgg()->{'posts.model'};
-            $fields = $svc->getFields($entity, \wZm\Fields\Field::CONTEXT_PROFILE);
+            $fields = $svc->getFields($entity, \wZm\Core\Fields\Field::CONTEXT_PROFILE);
             $data = [];
             foreach ($fields as $field) {
                 if (in_array($field->name, ['description', 'briefdescription'])) {

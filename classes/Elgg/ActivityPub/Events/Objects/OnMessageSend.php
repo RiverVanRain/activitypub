@@ -21,7 +21,7 @@ class OnMessageSend
         elgg_call(ELGG_IGNORE_ACCESS, function () use ($event) {
             $entity = $event->getObject();
 
-            if (!$entity instanceof \wZm\Inbox\Message && !$entity instanceof \ElggMessage) {
+            if (!$entity instanceof \wZm\Core\Messages\Entity\Message && !$entity instanceof \ElggMessage) {
                 return;
             }
 

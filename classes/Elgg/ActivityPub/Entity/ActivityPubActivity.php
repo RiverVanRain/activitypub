@@ -497,7 +497,7 @@ class ActivityPubActivity extends \ElggObject
                 $object = [
                     'type' => elgg()->activityPubUtility->getActivityPubObject($entity),
                     'id' => $id,
-                    'name' => (!$entity instanceof \wZm\Inbox\Message && !$entity instanceof \ElggMessage) ? (string) $entity->getDisplayName() : null,
+                    'name' => (!$entity instanceof \wZm\Core\Messages\Entity\Message && !$entity instanceof \ElggMessage) ? (string) $entity->getDisplayName() : null,
                     'content' => $content,
                     'summary' => $summary,
                     'published' => date('c', (int) $entity->time_created),
@@ -631,7 +631,7 @@ class ActivityPubActivity extends \ElggObject
 
                 //tag
                 $link = [];
-                if (!$entity instanceof \ElggComment && !$entity instanceof \wZm\Inbox\Message && !$entity instanceof \ElggMessage) {
+                if (!$entity instanceof \ElggComment && !$entity instanceof \wZm\Core\Messages\Entity\Message && !$entity instanceof \ElggMessage) {
                     $link = [
                         'href' => (string) $entity->getURL(),
                         'name' => (string) $entity->getDisplayName() ?? null,
