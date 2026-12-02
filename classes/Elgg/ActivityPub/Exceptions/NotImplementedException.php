@@ -9,7 +9,7 @@ class NotImplementedException extends HttpException
     /**
      * {@inheritdoc}
      */
-    public function __construct(string $message = '', int $code = 0, \Throwable $previous = null)
+    public function __construct(string $message = '', int $code = 0, ?\Throwable $previous = null)
     {
         if (!$message) {
             $message = elgg_echo('The server is unable to process your request');

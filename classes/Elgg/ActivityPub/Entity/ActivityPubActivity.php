@@ -1067,7 +1067,7 @@ class ActivityPubActivity extends \ElggObject
     /**
      * {@inheritdoc}
      */
-    public function preInboxSave(\ElggUser|\ElggGroup|string $entity = null): bool
+    public function preInboxSave(\ElggUser|\ElggGroup|string|null $entity = null): bool
     {
         $type = $this->getActivityType();
 

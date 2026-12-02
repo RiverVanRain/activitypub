@@ -14,11 +14,14 @@ namespace Symfony\Component\Cache\Adapter;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Cache\CacheItem;
+use Symfony\Component\Cache\Exception\BadMethodCallException;
 use Symfony\Component\Cache\Exception\InvalidArgumentException;
+use Symfony\Component\Cache\Internal\ChainAdapterCallback;
 use Symfony\Component\Cache\PruneableInterface;
 use Symfony\Component\Cache\ResettableInterface;
 use Symfony\Component\Cache\Traits\ContractsTrait;
 use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\NamespacedPoolInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -29,7 +32,7 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * @author Kévin Dunglas <dunglas@gmail.com>
  */
-class ChainAdapter implements AdapterInterface, CacheInterface, PruneableInterface, ResettableInterface
+class ChainAdapter implements AdapterInterface, CacheInterface, NamespacedPoolInterface, PruneableInterface, ResettableInterface
 {
     use ContractsTrait;
 
@@ -37,6 +40,7 @@ class ChainAdapter implements AdapterInterface, CacheInterface, PruneableInterfa
     private int $adapterCount;
 
     private static \Closure $syncItem;
+    private static \Closure $setExpiryMetadata;
 
     /**
      * @param CacheItemPoolInterface[] $adapters        The ordered list of adapters used to fetch cached items
@@ -79,9 +83,26 @@ class ChainAdapter implements AdapterInterface, CacheInterface, PruneableInterfa
                     $item->expiresAt(\DateTimeImmutable::createFromFormat('U.u', \sprintf('%.6F', $item->metadata[CacheItem::METADATA_EXPIRY])));
                 } elseif (0 < $defaultLifetime) {
                     $item->expiresAfter($defaultLifetime);
+                    $item->newMetadata[CacheItem::METADATA_EXPIRY] = $item->expiry;
                 }
 
                 return $item;
+            },
+            null,
+            CacheItem::class
+        );
+        self::$setExpiryMetadata ??= \Closure::bind(
+            static function (CacheItemInterface $item) {
+                if (!$item instanceof CacheItem) {
+                    return;
+                }
+
+                if ($item->expiry) {
+                    // keep the expiry so that it can be restored when the item is propagated to previous adapters
+                    $item->newMetadata[CacheItem::METADATA_EXPIRY] = $item->expiry;
+                } else {
+                    unset($item->newMetadata[CacheItem::METADATA_EXPIRY]);
+                }
             },
             null,
             CacheItem::class
@@ -90,15 +111,10 @@ class ChainAdapter implements AdapterInterface, CacheInterface, PruneableInterfa
 
     public function get(string $key, callable $callback, ?float $beta = null, ?array &$metadata = null): mixed
     {
-        $doSave = true;
-        $callback = static function (CacheItem $item, bool &$save) use ($callback, &$doSave) {
-            $value = $callback($item, $save);
-            $doSave = $save;
+        $chainCallback = new ChainAdapterCallback($callback, $this);
+        $callback = $chainCallback(...);
 
-            return $value;
-        };
-
-        $wrap = function (?CacheItem $item = null, bool &$save = true) use ($key, $callback, $beta, &$wrap, &$doSave, &$metadata) {
+        $wrap = function (?CacheItem $item = null, bool &$save = true) use ($key, $callback, $beta, &$wrap, $chainCallback, &$metadata) {
             static $lastItem;
             static $i = 0;
             $adapter = $this->adapters[$i];
@@ -106,7 +122,7 @@ class ChainAdapter implements AdapterInterface, CacheInterface, PruneableInterfa
                 $callback = $wrap;
                 $beta = \INF === $beta ? \INF : 0;
             }
-            if ($adapter instanceof CacheInterface) {
+            if ($adapter instanceof CacheInterface && $i !== $this->adapterCount) {
                 $value = $adapter->get($key, $callback, $beta, $metadata);
             } else {
                 $value = $this->doGet($adapter, $key, $callback, $beta, $metadata);
@@ -114,7 +130,7 @@ class ChainAdapter implements AdapterInterface, CacheInterface, PruneableInterfa
             if (null !== $item) {
                 (self::$syncItem)($lastItem ??= $item, $item, $this->defaultLifetime, $metadata);
             }
-            $save = $doSave;
+            $save = $chainCallback->save;
 
             return $value;
         };
@@ -124,7 +140,6 @@ class ChainAdapter implements AdapterInterface, CacheInterface, PruneableInterfa
 
     public function getItem(mixed $key): CacheItem
     {
-        $syncItem = self::$syncItem;
         $misses = [];
 
         foreach ($this->adapters as $i => $adapter) {
@@ -132,7 +147,7 @@ class ChainAdapter implements AdapterInterface, CacheInterface, PruneableInterfa
 
             if ($item->isHit()) {
                 while (0 <= --$i) {
-                    $this->adapters[$i]->save($syncItem($item, $misses[$i], $this->defaultLifetime));
+                    $this->adapters[$i]->save((self::$syncItem)($item, $misses[$i], $this->defaultLifetime));
                 }
 
                 return $item;
@@ -235,6 +250,7 @@ class ChainAdapter implements AdapterInterface, CacheInterface, PruneableInterfa
     {
         $saved = true;
         $i = $this->adapterCount;
+        (self::$setExpiryMetadata)($item);
 
         while ($i--) {
             $saved = $this->adapters[$i]->save($item) && $saved;
@@ -247,6 +263,7 @@ class ChainAdapter implements AdapterInterface, CacheInterface, PruneableInterfa
     {
         $saved = true;
         $i = $this->adapterCount;
+        (self::$setExpiryMetadata)($item);
 
         while ($i--) {
             $saved = $this->adapters[$i]->saveDeferred($item) && $saved;
@@ -278,6 +295,23 @@ class ChainAdapter implements AdapterInterface, CacheInterface, PruneableInterfa
         }
 
         return $pruned;
+    }
+
+    public function withSubNamespace(string $namespace): static
+    {
+        $clone = clone $this;
+        $adapters = [];
+
+        foreach ($this->adapters as $adapter) {
+            if (!$adapter instanceof NamespacedPoolInterface) {
+                throw new BadMethodCallException('All adapters must implement NamespacedPoolInterface to support namespaces.');
+            }
+
+            $adapters[] = $adapter->withSubNamespace($namespace);
+        }
+        $clone->adapters = $adapters;
+
+        return $clone;
     }
 
     public function reset(): void

@@ -15,6 +15,7 @@ use Symfony\Component\Cache\Exception\CacheException;
 use Symfony\Component\Cache\Exception\InvalidArgumentException;
 use Symfony\Component\Cache\Marshaller\DefaultMarshaller;
 use Symfony\Component\Cache\Marshaller\MarshallerInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * @author Rob Frawley 2nd <rmf@src.run>
@@ -24,7 +25,7 @@ class MemcachedAdapter extends AbstractAdapter
 {
     /**
      * We are replacing characters that are illegal in Memcached keys with reserved characters from
-     * {@see \Symfony\Contracts\Cache\ItemInterface::RESERVED_CHARACTERS} that are legal in Memcached.
+     * {@see ItemInterface::RESERVED_CHARACTERS} that are legal in Memcached.
      * Note: don’t use {@see AbstractAdapter::NS_SEPARATOR}.
      */
     private const RESERVED_MEMCACHED = " \n\r\t\v\f\0";
@@ -86,7 +87,7 @@ class MemcachedAdapter extends AbstractAdapter
      *
      * @throws \ErrorException When invalid options or servers are provided
      */
-    public static function createConnection(#[\SensitiveParameter] array|string $servers, array $options = []): \Memcached
+    public static function createConnection(#[\SensitiveParameter] array|string $servers, #[\SensitiveParameter] array $options = []): \Memcached
     {
         if (\is_string($servers)) {
             $servers = [$servers];
@@ -108,7 +109,7 @@ class MemcachedAdapter extends AbstractAdapter
                 if (!str_starts_with($dsn, 'memcached:')) {
                     throw new InvalidArgumentException('Invalid Memcached DSN: it does not start with "memcached:".');
                 }
-                $params = preg_replace_callback('#^memcached:(//)?(?:([^@]*+)@)?#', function ($m) use (&$username, &$password) {
+                $params = preg_replace_callback('#^memcached:(//)?(?:([^@]*+)@)?#', static function ($m) use (&$username, &$password) {
                     if (!empty($m[2])) {
                         [$username, $password] = explode(':', $m[2], 2) + [1 => null];
                         $username = rawurldecode($username);
@@ -177,12 +178,43 @@ class MemcachedAdapter extends AbstractAdapter
             if (!\array_key_exists('LIBKETAMA_COMPATIBLE', $options) && !\array_key_exists(\Memcached::OPT_LIBKETAMA_COMPATIBLE, $options)) {
                 $client->setOption(\Memcached::OPT_LIBKETAMA_COMPATIBLE, true);
             }
+            $booleanOptions = [
+                'AUTO_EJECT_HOSTS',
+                'BINARY_PROTOCOL',
+                'BUFFER_WRITES',
+                'CACHE_LOOKUPS',
+                'COMPRESSION',
+                'HASH_WITH_PREFIX_KEY',
+                'LIBKETAMA_COMPATIBLE',
+                'NO_BLOCK',
+                'NOREPLY',
+                'RANDOMIZE_REPLICA_READ',
+                'REMOVE_FAILED_SERVERS',
+                'SORT_HOSTS',
+                'TCP_KEEPALIVE',
+                'TCP_NODELAY',
+                'USE_UDP',
+                'VERIFY_KEY',
+            ];
+            $constantPrefixes = [
+                'COMPRESSION_TYPE' => 'COMPRESSION_',
+                'LIBKETAMA_HASH' => 'HASH_',
+            ];
             foreach ($options as $name => $value) {
                 if (\is_int($name)) {
                     continue;
                 }
                 if ('HASH' === $name || 'SERIALIZER' === $name || 'DISTRIBUTION' === $name) {
                     $value = \constant('Memcached::'.$name.'_'.strtoupper($value));
+                } elseif (\is_string($value) && isset($constantPrefixes[$name]) && \defined('Memcached::'.$constantPrefixes[$name].strtoupper($value))) {
+                    $value = \constant('Memcached::'.$constantPrefixes[$name].strtoupper($value));
+                } elseif (\is_string($value) && 'PREFIX_KEY' !== $name && \defined('Memcached::OPT_'.$name)) {
+                    // ext-memcached reads the other options as integers, which turns strings like "true" into 0
+                    if (\in_array($name, $booleanOptions, true)) {
+                        $value = filter_var($value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE) ?? throw new InvalidArgumentException(\sprintf('Invalid Memcached DSN: parameter "%s" must be a boolean.', strtolower($name)));
+                    } else {
+                        $value = filter_var($value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE) ?? throw new InvalidArgumentException(\sprintf('Invalid Memcached DSN: parameter "%s" must be an integer.', strtolower($name)));
+                    }
                 }
                 unset($options[$name]);
 
@@ -237,7 +269,8 @@ class MemcachedAdapter extends AbstractAdapter
         }
 
         if ($lifetime && $lifetime > 30 * 86400) {
-            $lifetime += time();
+            // memcached reads an expiration longer than 30 days as a Unix timestamp, which its text protocol parses as a 32-bit signed integer
+            $lifetime = min($lifetime + time(), 2147483647);
         }
 
         $encodedValues = [];
@@ -252,12 +285,13 @@ class MemcachedAdapter extends AbstractAdapter
     {
         try {
             $encodedIds = array_map([__CLASS__, 'encodeKey'], $ids);
+            $ids = array_combine($encodedIds, $ids);
 
             $encodedResult = $this->checkResultCode($this->getClient()->getMulti($encodedIds));
 
             $result = [];
             foreach ($encodedResult as $key => $value) {
-                $result[self::decodeKey($key)] = $this->marshaller->unmarshall($value);
+                $result[$ids[$key]] = $this->marshaller->unmarshall($value);
             }
 
             return $result;
@@ -320,10 +354,5 @@ class MemcachedAdapter extends AbstractAdapter
     private static function encodeKey(string $key): string
     {
         return strtr($key, self::RESERVED_MEMCACHED, self::RESERVED_PSR6);
-    }
-
-    private static function decodeKey(string $key): string
-    {
-        return strtr($key, self::RESERVED_PSR6, self::RESERVED_MEMCACHED);
     }
 }

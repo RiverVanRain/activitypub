@@ -164,7 +164,7 @@ class JsonRd
    * @param string|null $value
    * @return JsonRd
    */
-    public function addProperty(string $uri, string $value = null): JsonRd
+    public function addProperty(string $uri, ?string $value = null): JsonRd
     {
         $this->properties[$uri] = $value;
         return $this;

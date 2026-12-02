@@ -96,7 +96,7 @@ class ActivityPubProcessClient
                     }
 
                     // Add followers.
-                    if ($this->notifyFollowers($build, $followers_url)) {
+                    if ($this->notifyFollowers($followers_url, $build)) {
                         // Get followers.
                         $followers = elgg_call(ELGG_IGNORE_ACCESS, function () use ($activity) {
                             return elgg_get_entities([
@@ -379,12 +379,12 @@ class ActivityPubProcessClient
     /**
      * Notify followers.
      *
-     * @param $build
      * @param $followers_url
+     * @param $build
      *
      * @return false
      */
-    protected function notifyFollowers(array $build = [], $followers_url)
+    protected function notifyFollowers($followers_url, array $build = [])
     {
         $return = false;
 

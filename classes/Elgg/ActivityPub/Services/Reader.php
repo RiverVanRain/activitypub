@@ -869,7 +869,7 @@ class Reader
         }
     }
 
-    private function postRequest(string $inboxUrl, ActivityType $activity, \ElggUser|\ElggGroup|\ElggSite $actor = null): bool
+    private function postRequest(string $inboxUrl, ActivityType $activity, \ElggUser|\ElggGroup|\ElggSite|null $actor = null): bool
     {
         if (strpos($inboxUrl, elgg()->activityPubManager->getBaseUrl(), 0) === 0) {
             return false;

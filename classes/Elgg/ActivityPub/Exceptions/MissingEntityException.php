@@ -9,7 +9,7 @@ class MissingEntityException extends EntityNotFoundException
     /**
      * {@inheritdoc}
      */
-    public function __construct(string $message = '', int $code = 0, \Throwable $previous = null)
+    public function __construct(string $message = '', int $code = 0, ?\Throwable $previous = null)
     {
         if (!$message) {
             $message = elgg_echo('The entity could not be found on this app.');
