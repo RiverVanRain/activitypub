@@ -1,6 +1,6 @@
 ActivityPub
 =========
-![Elgg 6.1](https://img.shields.io/badge/Elgg-6.1-purple.svg?style=flat-square)
+![Elgg 6.3](https://img.shields.io/badge/Elgg-6.3-purple.svg?style=flat-square)
 
 ActivityPub integration for Elgg
 

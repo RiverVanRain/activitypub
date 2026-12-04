@@ -28,7 +28,7 @@ echo elgg_view_field([
 if ((bool) $user->getPluginSetting('activitypub', 'enable_activitypub') && (bool) $user->activitypub_actor) {
     $actor_name = (string) $user->username . '@' . (string) elgg_get_site_entity()->getDomain();
 
-    echo elgg_format_element('h4', ['class' => 'mbm'], elgg_echo('activitypub:user:is_actor:header', [$actor_name, $actor_name]));
+    echo elgg_format_element('div', ['class' => 'mbm'], elgg_echo('activitypub:user:is_actor:header', [$actor_name, $actor_name]));
 }
 
 //check global domains settings
