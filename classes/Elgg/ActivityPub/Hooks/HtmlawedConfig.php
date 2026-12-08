@@ -38,7 +38,7 @@ class HtmlawedConfig
         $spec = elgg_trigger_event_results('spec', 'htmlawed', [], '');
 
         if (!is_array($var)) {
-            return \Htmlawed::filter($var, $config, $spec);
+            return htmLawed($var, $config, $spec);
         } else {
             $callback = function (&$v, $k, $config_spec) {
                 if (!is_string($v) || empty($v)) {
@@ -46,7 +46,7 @@ class HtmlawedConfig
                 }
 
                 list ($config, $spec) = $config_spec;
-                $v = \Htmlawed::filter($v, $config, $spec);
+                $v = htmLawed($v, $config, $spec);
             };
 
             array_walk_recursive($var, $callback, [$config, $spec]);
