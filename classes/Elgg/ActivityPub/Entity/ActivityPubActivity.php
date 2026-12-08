@@ -305,7 +305,7 @@ class ActivityPubActivity extends \ElggObject
             return false;
         }
 
-        return $this->isPublic() || $this->isFollowers();
+        return $this->isPublic() || $this->isFollowers() || $this->isUnlisted();
     }
 
     /**

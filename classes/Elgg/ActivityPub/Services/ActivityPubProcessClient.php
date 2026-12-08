@@ -76,7 +76,11 @@ class ActivityPubProcessClient
                     // Send to.
                     $inboxes = [];
                     $targets = [];
-                    $followers_url = $activity->getActor() . '/followers';
+                    $owner = $activity->getOwnerEntity();
+                    $audience_actor = ($owner instanceof \ElggGroup)
+                        ? (string) elgg()->activityPubUtility->getActivityPubID($owner)
+                        : $activity->getActor();
+                    $followers_url = $audience_actor . '/followers';
                     $group_url = elgg_generate_url('view:activitypub:group', [
                         'guid' => (int) $activity->owner_guid
                     ]);
@@ -94,9 +98,9 @@ class ActivityPubProcessClient
                     }
 
                     // Add followers.
-                    if ($this->notifyFollowers($followers_url, $build)) {
+                    if ($this->notifyFollowers($followers_url, $build, $group_url)) {
                         // Get followers.
-                        $followers = elgg_call(ELGG_IGNORE_ACCESS, function () use ($activity) {
+                        $followers = elgg_call(ELGG_IGNORE_ACCESS, function () use ($audience_actor) {
                             return elgg_get_entities([
                                 'types' => 'object',
                                 'subtypes' => ActivityPubActivity::SUBTYPE,
@@ -115,7 +119,7 @@ class ActivityPubProcessClient
                                     ],
                                     [
                                         'name' => 'activity_object',
-                                        'value' => $activity->getActor(),
+                                        'value' => $audience_actor,
                                     ],
                                 ],
                                 'limit' => 0,
@@ -382,11 +386,15 @@ class ActivityPubProcessClient
      *
      * @return false
      */
-    protected function notifyFollowers($followers_url, array $build = [])
+    protected function notifyFollowers($followers_url, array $build = [], $actor_url = null)
     {
         $return = false;
 
         if ((isset($build['to']) && in_array($followers_url, $build['to'])) || (isset($build['cc']) && in_array($followers_url, $build['cc']))) {
+            $return = true;
+        }
+
+        if (!$return && $actor_url && ((isset($build['to']) && in_array($actor_url, $build['to'])) || (isset($build['cc']) && in_array($actor_url, $build['cc'])))) {
             $return = true;
         }
 

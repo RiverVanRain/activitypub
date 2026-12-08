@@ -677,10 +677,6 @@ class ActivityPubUtility
      */
     public function buildAudience(ActivityPubActivity $activity)
     {
-        if ($activity->isUnlisted()) {
-            return [];
-        }
-
         $to = $cc = $mention = $target = [];
 
         if (!empty($activity->getTo())) {
@@ -693,7 +689,7 @@ class ActivityPubUtility
 
         $owner = $activity->getOwnerEntity();
 
-        if ($activity->isPublic() || $activity->isFollowers()) {
+        if ($activity->isPublic() || $activity->isFollowers() || $activity->isUnlisted()) {
             if ($owner instanceof \ElggGroup) {
                 $followers_url = elgg_generate_url('view:activitypub:group:followers', [
                     'guid' => (int) $activity->owner_guid,
@@ -727,7 +723,7 @@ class ActivityPubUtility
 
         if (!empty($to)) {
             foreach ($to as $href) {
-                if ($href === ActivityPubActivity::PUBLIC_URL) {
+                if ($href === ActivityPubActivity::PUBLIC_URL || str_contains($href, '/followers')) {
                     continue;
                 }
 
