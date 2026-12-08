@@ -63,7 +63,7 @@ class Key
             }
 
             if (empty($pkiKey)) {
-			    if (0 != strpos($key, 'BEGIN')) {
+                if (0 != strpos($key, 'BEGIN')) {
                     throw new KeyException('Input looks like PEM but key not understood using phpseclib3', 1);
                 } elseif (!empty($publicKeys) || !empty($privateKsy)) {
                     throw new KeyException('PKI Key(s) and Secret provided, only one type of key supported', 1);
@@ -72,7 +72,7 @@ class Key
                 }
             } else {
                 $type = explode('\\', get_class($pkiKey))[3];
-			    switch ($type) {
+                switch ($type) {
                   case 'PrivateKey':
                     if (!empty($privateKey)) {
                         throw new KeyException('Multiple Private Keys Provided, only one signing key supported', 1);
