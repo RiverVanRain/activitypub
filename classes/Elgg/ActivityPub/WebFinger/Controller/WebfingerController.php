@@ -32,6 +32,19 @@ class WebfingerController
             throw new \Elgg\Exceptions\Http\PageNotFoundException();
         }
 
+        // If the resource contains a numeric account name (user GUID), redirect to the username-based URL.
+        // WebFinger expects acct:username@host, but some clients send acct:guid@host.
+        if (preg_match('/^acct:(\d+)@(.+)$/', $resource, $matches)) {
+            $guid = (int) $matches[1];
+            $host = $matches[2];
+            $user = get_user($guid);
+            if ($user instanceof \ElggUser) {
+                $newResource = 'acct:' . $user->username . '@' . $host;
+                $url = elgg_get_site_url() . '.well-known/webfinger?resource=' . urlencode($newResource);
+                return new \Elgg\Http\RedirectResponse($url);
+            }
+        }
+
         $httpRequest = new \Elgg\Http\Request();
 
         $httpRequest->setParam('resource', (string) $request->getParam('resource'));
