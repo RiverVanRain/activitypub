@@ -286,6 +286,9 @@ echo elgg_view_field([
     'legend' => elgg_echo('settings:activitypub:development'),
     'fields' => [
         [
+            '#html' => elgg_format_element('div', ['class' => 'elgg-field-help elgg-text-help text-info'], elgg_echo('settings:activitypub:development:help')),
+        ],
+		[
             '#type' => 'checkbox',
             '#label' => elgg_echo('settings:activitypub:development:server_logger'),
             '#help' => elgg_echo('settings:activitypub:development:server_logger:help'),

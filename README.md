@@ -216,7 +216,7 @@ where `data` is your Elgg [data folder](https://learn.elgg.org/en/stable/intro/i
 
 Enable logs in `Development` section at `/admin/plugin_settings/activitypub` to check how the plugin works. 
 
-Logs are saved in `/data/activitypub/log/`,
+Logs are saved in `/data/activitypub/logs/`,
 where `data` is your Elgg [data folder](https://learn.elgg.org/en/stable/intro/install.html#create-a-data-folder).
 
 

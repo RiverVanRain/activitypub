@@ -124,6 +124,7 @@ Setting to 0 would make it never retry to transmit its message.",
 <div>The default value is 3600.</div>",
 
     'settings:activitypub:development' => 'Development',
+	'settings:activitypub:development:help' => 'Logs are saved in '. elgg_get_data_path() . 'activitypub/logs/',
     'settings:activitypub:development:server_logger' => 'Server log output',
     'settings:activitypub:development:server_logger:help' => 'By default, the driver is Monolog\Logger. Sometimes, for testing purpose, it may be suitable to enable log output.',
     'settings:activitypub:development:log_general_inbox_error' => 'Log general error requests',
