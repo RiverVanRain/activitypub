@@ -39,7 +39,7 @@ class SharedInboxController
         }
 
         if (!JsonLdHelper::isSupportedContext($payload)) {
-            return null;
+            return $response;
         }
 
         $actor = JsonLdHelper::getValueOrId($payload['actor']);

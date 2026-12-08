@@ -52,7 +52,7 @@ class InboxController
         }
 
         if (!JsonLdHelper::isSupportedContext($payload)) {
-            return null;
+            return $response;
         }
 
         if ($payload['type'] !== 'Delete' && elgg()->activityPubLogger->isEnabled('inbox')) {
