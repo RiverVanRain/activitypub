@@ -5,8 +5,6 @@ namespace Elgg\ActivityPub\Services;
 use ActivityPhp\Server;
 use Elgg\Http\Request;
 use Elgg\Traits\Di\ServiceFacade;
-use Monolog\Handler\StreamHandler;
-use Monolog\Logger;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Crypt\RSA;
 
@@ -70,8 +68,8 @@ class ActivityPubSignature
 
             return $rsa->sign($plaintext);
         } catch (\Exception $e) {
-            if ((bool) elgg_get_plugin_setting('log_error_signature', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:keys:signature:create:error', [$e->getMessage()]));
+            if (elgg()->activityPubLogger->isEnabled('signature')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:keys:signature:create:error', [$e->getMessage()]));
             }
 
             return null;
@@ -109,8 +107,8 @@ class ActivityPubSignature
 
             return true;
         } catch (\Exception $e) {
-            if ((bool) elgg_get_plugin_setting('log_error_signature', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:keys:generate:error', [$e->getMessage()]));
+            if (elgg()->activityPubLogger->isEnabled('signature')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:keys:generate:error', [$e->getMessage()]));
             }
             return false;
         }
@@ -143,12 +141,12 @@ class ActivityPubSignature
 
             $sig_explode = explode(",", $header_signature ?: '');
 
-            if ((bool) elgg_get_plugin_setting('log_error_signature', 'activitypub')) {
-                $this->log('request: Elgg\Http\Request');
-                $this->log("method:\n" . $request->getMethod());
-                $this->log("path:\n" . $request->getPathInfo());
-                $this->log("signature:\n" . $header_signature);
-                $this->log("sig explode:\n" . print_r($sig_explode, true));
+            if (elgg()->activityPubLogger->isEnabled('signature')) {
+                elgg()->activityPubLogger->log('request: Elgg\Http\Request');
+                elgg()->activityPubLogger->log("method:\n" . $request->getMethod());
+                elgg()->activityPubLogger->log("path:\n" . $request->getPathInfo());
+                elgg()->activityPubLogger->log("signature:\n" . $header_signature);
+                elgg()->activityPubLogger->log("sig explode:\n" . print_r($sig_explode, true));
             }
 
             foreach ($sig_explode as $entry) {
@@ -157,8 +155,8 @@ class ActivityPubSignature
                     if ($entry_ex[0] === 'headers') {
                         $ex = explode(" ", str_replace('"', '', $entry_ex[1]));
 
-                        if ((bool) elgg_get_plugin_setting('log_error_signature', 'activitypub')) {
-                            $this->log("header explode: \n" . print_r($ex, true));
+                        if (elgg()->activityPubLogger->isEnabled('signature')) {
+                            elgg()->activityPubLogger->log("header explode: \n" . print_r($ex, true));
                         }
 
                         foreach ($ex as $header_key) {
@@ -177,15 +175,15 @@ class ActivityPubSignature
                 }
             }
 
-            if ((bool) elgg_get_plugin_setting('log_error_signature', 'activitypub')) {
-                $this->log("strings:\n" . print_r($strings, true));
-                $this->log("signature: \n" . print_r($signature, true));
+            if (elgg()->activityPubLogger->isEnabled('signature')) {
+                elgg()->activityPubLogger->log("strings:\n" . print_r($strings, true));
+                elgg()->activityPubLogger->log("signature: \n" . print_r($signature, true));
             }
 
             $data = implode("\n", $strings);
 
-            if ((bool) elgg_get_plugin_setting('log_error_signature', 'activitypub')) {
-                $this->log("data:\n" . print_r($data, true));
+            if (elgg()->activityPubLogger->isEnabled('signature')) {
+                elgg()->activityPubLogger->log("data:\n" . print_r($data, true));
             }
 
             if (!empty($data) && !empty($signature)) {
@@ -193,23 +191,11 @@ class ActivityPubSignature
                 $verified = $rsa->verify($data, base64_decode($signature, true));
             }
         } catch (\Exception $e) {
-            if ((bool) elgg_get_plugin_setting('log_error_signature', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:keys:signature:verify:error', [$e->getMessage()]));
+            if (elgg()->activityPubLogger->isEnabled('signature')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:keys:signature:verify:error', [$e->getMessage()]));
             }
         }
 
         return $verified;
-    }
-
-    /** Logger */
-    public function log($message = '')
-    {
-        $log_file = elgg_get_data_path() . 'activitypub/logs/log_error_signature';
-
-        $log = new Logger('ActivityPub');
-        $log->pushHandler(new StreamHandler($log_file, Logger::WARNING));
-
-        // add records to the log
-        return $log->warning($message);
     }
 }

@@ -6,8 +6,6 @@ use Elgg\ActivityPub\Entity\ActivityPubActivity;
 use Elgg\Exceptions\Http\BadRequestException;
 use Laminas\Validator\EmailAddress as EmailAddressValidator;
 use Laminas\Validator\Hostname;
-use Monolog\Handler\StreamHandler;
-use Monolog\Logger;
 
 /**
  * Provides the resolve service.
@@ -25,8 +23,8 @@ class ResolveService
             } elseif (array_key_exists('url', $uri)) {
                 $url = $uri['url'];
             } else {
-                if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                    self::log(elgg_echo('activitypub:resolve:service:invalid_url', [$url]));
+                if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                    elgg()->activityPubLogger->log(elgg_echo('activitypub:resolve:service:invalid_url', [$url]));
                 }
                 throw new BadRequestException();
             }
@@ -46,8 +44,8 @@ class ResolveService
 
                     // check if domain is banned.
                     if ((bool) elgg()->activityPubUtility->domainIsGlobalBlocked($url)) {
-                        if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                            self::log(elgg_echo('activitypub:resolve:service:domain_blocked', [$url]));
+                        if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                            elgg()->activityPubLogger->log(elgg_echo('activitypub:resolve:service:domain_blocked', [$url]));
                         }
 
                         throw new BadRequestException();
@@ -70,16 +68,16 @@ class ResolveService
                         return json_decode($content, true);
                     }
                 } catch (\Exception $e) {
-                    if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                        self::log(elgg_echo('activitypub:resolve:service:bad_response', [$url]));
+                    if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                        elgg()->activityPubLogger->log(elgg_echo('activitypub:resolve:service:bad_response', [$url]));
                     }
 
                     throw new BadRequestException($e->getMessage());
                 }
             }
         } catch (\Exception $e) {
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                self::log(elgg_echo('activitypub:resolve:service:invalid_url', [$url]));
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:resolve:service:invalid_url', [$url]));
             }
 
             throw new BadRequestException($e->getMessage());
@@ -117,18 +115,6 @@ class ResolveService
         }
 
         return $default;
-    }
-
-    /** Logger */
-    public static function log($message = '')
-    {
-        $log_file = elgg_get_data_path() . 'activitypub/logs/log_general_inbox_error';
-
-        $log = new Logger('ActivityPub');
-        $log->pushHandler(new StreamHandler($log_file, Logger::WARNING));
-
-        // add records to the log
-        return $log->warning($message);
     }
 
     public static function httpClient($options = [])

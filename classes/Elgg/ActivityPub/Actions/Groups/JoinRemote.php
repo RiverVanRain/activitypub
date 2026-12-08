@@ -3,8 +3,6 @@
 namespace Elgg\ActivityPub\Actions\Groups;
 
 use Elgg\ActivityPub\Entity\ActivityPubActivity;
-use Monolog\Handler\StreamHandler;
-use Monolog\Logger;
 
 class JoinRemote
 {
@@ -40,32 +38,20 @@ class JoinRemote
             $activity->setMetadata('queued', 1);
 
             if (!$activity->save()) {
-                if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                    $this->log(elgg_echo('activitypub:outbox:follow:error', [(int) $actor->guid, $remote_group]));
+                if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                    elgg()->activityPubLogger->log(elgg_echo('activitypub:outbox:follow:error', [(int) $actor->guid, $remote_group]));
                 }
 
                 return false;
             }
         } catch (\Exception $e) {
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:group:join:error:endpoint', [$e->getMessage()]));
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:group:join:error:endpoint', [$e->getMessage()]));
             }
 
             return elgg_error_response(elgg_echo('activitypub:group:join:fail'));
         }
 
         return elgg_ok_response('', elgg_echo('activitypub:outbox:join:success'));
-    }
-
-    /** Logger */
-    public function log($message = '')
-    {
-        $log_file = elgg_get_data_path() . 'activitypub/logs/log_general_inbox_error';
-
-        $log = new Logger('ActivityPub');
-        $log->pushHandler(new StreamHandler($log_file, Logger::WARNING));
-
-        // add records to the log
-        return $log->warning($message);
     }
 }

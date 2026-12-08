@@ -11,8 +11,6 @@ use Elgg\ActivityPub\Entity\FederatedUser;
 use Elgg\ActivityPub\Enums\FederatedEntitySourcesEnum;
 use Elgg\ActivityPub\Types\Core\ActivityType;
 use Elgg\Traits\Di\ServiceFacade;
-use Monolog\Handler\StreamHandler;
-use Monolog\Logger;
 
 class Reader
 {
@@ -48,8 +46,8 @@ class Reader
         $outbox_url = \Elgg\ActivityPub\Services\ResolveService::getRemoteObject($feed_url);
 
         if (!$outbox_url || !isset($outbox_url['outbox'])) {
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:outbox:import_feed:error:outbox_url', [$outbox_url]));
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:outbox:import_feed:error:outbox_url', [$outbox_url]));
             }
             return;
         }
@@ -61,8 +59,8 @@ class Reader
 
         if (!isset($data['orderedItems'])) {
             if (!isset($data['first'])) {
-                if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                    $this->log(elgg_echo('activitypub:outbox:import_feed:error:first_page', [$feed_url]));
+                if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                    elgg()->activityPubLogger->log(elgg_echo('activitypub:outbox:import_feed:error:first_page', [$feed_url]));
                 }
                 return;
             }
@@ -129,8 +127,8 @@ class Reader
         $permalinks = $this->findNewPermalinks($items, $canonicalUrls);
         if (empty($permalinks)) {
             // everythink already imported
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:outbox:import_feed:created', [0, $feed_url]));
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:outbox:import_feed:created', [0, $feed_url]));
             }
 
             return true;
@@ -144,8 +142,8 @@ class Reader
             }
         }
 
-        if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-            $this->log(elgg_echo('activitypub:outbox:import_feed:created', [$count, $feed_url]));
+        if (elgg()->activityPubLogger->isEnabled('inbox')) {
+            elgg()->activityPubLogger->log(elgg_echo('activitypub:outbox:import_feed:created', [$count, $feed_url]));
         }
 
         return true;
@@ -207,8 +205,8 @@ class Reader
         $permalinks = $this->findNewPermalinks($items, $canonicalUrls);
         if (empty($permalinks)) {
             // everythink already imported
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:outbox:import_feed:created', [0, $feed_url]));
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:outbox:import_feed:created', [0, $feed_url]));
             }
 
             return true;
@@ -222,8 +220,8 @@ class Reader
             }
         }
 
-        if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-            $this->log(elgg_echo('activitypub:outbox:import_feed:created', [$count, $feed_url]));
+        if (elgg()->activityPubLogger->isEnabled('inbox')) {
+            elgg()->activityPubLogger->log(elgg_echo('activitypub:outbox:import_feed:created', [$count, $feed_url]));
         }
 
         return true;
@@ -1138,15 +1136,4 @@ class Reader
         }
     }
 
-    /** Logger */
-    public function log($message = '')
-    {
-        $log_file = elgg_get_data_path() . 'activitypub/logs/log_general_inbox_error';
-
-        $log = new Logger('ActivityPub');
-        $log->pushHandler(new StreamHandler($log_file, Logger::WARNING));
-
-        // add records to the log
-        return $log->warning($message);
-    }
 }

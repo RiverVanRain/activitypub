@@ -3,8 +3,6 @@
 namespace Elgg\ActivityPub\Actions\Users;
 
 use Elgg\ActivityPub\Entity\ActivityPubActivity;
-use Monolog\Handler\StreamHandler;
-use Monolog\Logger;
 
 class Follow
 {
@@ -54,16 +52,16 @@ class Follow
                 }
             }
         } catch (\Exception $e) {
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:user:follow:error:endpoint', [$e->getMessage()]));
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:user:follow:error:endpoint', [$e->getMessage()]));
             }
 
             return elgg_error_response(elgg_echo('activitypub:user:follow:fail'));
         }
 
         if (!$endpoint) {
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:user:follow:error:endpoint', ['Endpoint is empty']));
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:user:follow:error:endpoint', ['Endpoint is empty']));
             }
 
             return elgg_error_response(elgg_echo('activitypub:user:follow:fail'));
@@ -72,17 +70,5 @@ class Follow
         $redirect = str_replace('{uri}', $local_actor, $endpoint);
 
         return new \Elgg\Http\RedirectResponse($redirect);
-    }
-
-    /** Logger */
-    public function log($message = '')
-    {
-        $log_file = elgg_get_data_path() . 'activitypub/logs/log_general_inbox_error';
-
-        $log = new Logger('ActivityPub');
-        $log->pushHandler(new StreamHandler($log_file, Logger::WARNING));
-
-        // add records to the log
-        return $log->warning($message);
     }
 }

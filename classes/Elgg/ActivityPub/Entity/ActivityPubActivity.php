@@ -17,8 +17,6 @@ use Elgg\ActivityPub\Enums\FederatedEntitySourcesEnum;
 use Elgg\Database\Clauses\OrderByClause;
 use Elgg\Friends\Notifications;
 use Elgg\Values;
-use Monolog\Handler\StreamHandler;
-use Monolog\Logger;
 
 /**
  * ActivityPub activity entity class.
@@ -927,8 +925,8 @@ class ActivityPubActivity extends \ElggObject
             $actor = $this->getOwnerEntity();
 
             if (!$actor instanceof \ElggUser && !$actor instanceof \ElggGroup) {
-                if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                    $this->log(elgg_echo('NoActorFound'));
+                if (elgg()->activityPubLogger->isEnabled('activity')) {
+                    elgg()->activityPubLogger->log(elgg_echo('NoActorFound'));
                 }
                 return false;
             }
@@ -945,8 +943,8 @@ class ActivityPubActivity extends \ElggObject
                         $this->joinRemoteMember($follower, $actor);
                     }
                 } catch (\Exception $e) {
-                    if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                        $this->log("Error creating FederatedUser for activity {$this->guid}: {$e->getMessage()}");
+                    if (elgg()->activityPubLogger->isEnabled('activity')) {
+                        elgg()->activityPubLogger->log("Error creating FederatedUser for activity {$this->guid}: {$e->getMessage()}");
                     }
                     return false;
                 }
@@ -961,8 +959,8 @@ class ActivityPubActivity extends \ElggObject
             $actor = $this->getOwnerEntity();
 
             if (!$actor instanceof \ElggUser) {
-                if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                    $this->log(elgg_echo('NoActorFound'));
+                if (elgg()->activityPubLogger->isEnabled('activity')) {
+                    elgg()->activityPubLogger->log(elgg_echo('NoActorFound'));
                 }
                 return false;
             }
@@ -1052,8 +1050,8 @@ class ActivityPubActivity extends \ElggObject
             }
 
             if (!$activity->save()) {
-                if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                    $this->log(elgg_echo('activitypub:outbox:post_proccess:announce:error', [$this->guid]));
+                if (elgg()->activityPubLogger->isEnabled('activity')) {
+                    elgg()->activityPubLogger->log(elgg_echo('activitypub:outbox:post_proccess:announce:error', [$this->guid]));
                 }
                 return false;
             }
@@ -1313,8 +1311,8 @@ class ActivityPubActivity extends \ElggObject
                     return true;
                 }
             } catch (\Exception $e) {
-                if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                    $this->log("Error fetching context for activity {$this->guid}: {$e->getMessage()}");
+                if (elgg()->activityPubLogger->isEnabled('activity')) {
+                    elgg()->activityPubLogger->log("Error fetching context for activity {$this->guid}: {$e->getMessage()}");
                 }
                 return false;
             }
@@ -1341,8 +1339,8 @@ class ActivityPubActivity extends \ElggObject
 
                 $result = elgg()->activityPubReader->read($payload);
                 if ($result === false) {
-                    if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                        $this->log('Error reading activityPubReader from GUID: ' . (int) $this->guid);
+                    if (elgg()->activityPubLogger->isEnabled('activity')) {
+                        elgg()->activityPubLogger->log('Error reading activityPubReader from GUID: ' . (int) $this->guid);
                     }
 
                     return false;
@@ -1351,8 +1349,8 @@ class ActivityPubActivity extends \ElggObject
                 $this->setMetadata('post_processed', 1);
                 $this->save();
             } catch (\Exception $e) {
-                if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                    $this->log('Error creating object: ' . $e->getMessage());
+                if (elgg()->activityPubLogger->isEnabled('activity')) {
+                    elgg()->activityPubLogger->log('Error creating object: ' . $e->getMessage());
                 }
                 return false;
             }
@@ -1376,8 +1374,8 @@ class ActivityPubActivity extends \ElggObject
             }
 
             if (!$activity->save()) {
-                if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                    $this->log(elgg_echo('activitypub:inbox:post_save:accept:error', [(int) $this->guid]));
+                if (elgg()->activityPubLogger->isEnabled('activity')) {
+                    elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:post_save:accept:error', [(int) $this->guid]));
                 }
                 return false;
             }
@@ -1417,8 +1415,8 @@ class ActivityPubActivity extends \ElggObject
             }
 
             if (!$activity->save()) {
-                if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                    $this->log(elgg_echo('activitypub:inbox:post_save:accept:error', [(int) $this->guid]));
+                if (elgg()->activityPubLogger->isEnabled('activity')) {
+                    elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:post_save:accept:error', [(int) $this->guid]));
                 }
                 return false;
             }
@@ -1512,8 +1510,8 @@ class ActivityPubActivity extends \ElggObject
                             }
 
                             if (!$activity->save()) {
-                                if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                                    $this->log(elgg_echo('activitypub:inbox:post_save:move:error', [(int) $this->guid]));
+                                if (elgg()->activityPubLogger->isEnabled('activity')) {
+                                    elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:post_save:move:error', [(int) $this->guid]));
                                 }
                                 return false;
                             }
@@ -1590,8 +1588,8 @@ class ActivityPubActivity extends \ElggObject
                     $actor = $activity->getOwnerEntity();
 
                     if (!$actor instanceof \ElggUser && !$actor instanceof \ElggGroup) {
-                        if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                            $this->log(elgg_echo('NoActorFound'));
+                        if (elgg()->activityPubLogger->isEnabled('activity')) {
+                            elgg()->activityPubLogger->log(elgg_echo('NoActorFound'));
                         }
                         return false;
                     }
@@ -1611,8 +1609,8 @@ class ActivityPubActivity extends \ElggObject
                             $this->setMetadata('post_processed', 1);
                             $this->save();
                         } catch (\Exception $e) {
-                            if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                                $this->log("Error creating FederatedEntity for activity {$activity->guid}: {$e->getMessage()}");
+                            if (elgg()->activityPubLogger->isEnabled('activity')) {
+                                elgg()->activityPubLogger->log("Error creating FederatedEntity for activity {$activity->guid}: {$e->getMessage()}");
                             }
                             return false;
                         }
@@ -1690,8 +1688,8 @@ class ActivityPubActivity extends \ElggObject
 
                 if ($follower->isFriendsWith((int) $user->guid)) {
                     if (!$follower->removeFriend((int) $user->guid)) {
-                        if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                            $this->log(elgg_echo('friends:remove:failure', [$user->getDisplayName()]));
+                        if (elgg()->activityPubLogger->isEnabled('activity')) {
+                            elgg()->activityPubLogger->log(elgg_echo('friends:remove:failure', [$user->getDisplayName()]));
                         }
                         return false;
                     }
@@ -1699,8 +1697,8 @@ class ActivityPubActivity extends \ElggObject
 
                 if ($follower->isRemote($user)) {
                     if (!$follower->removeRelationship((int) $user->guid, 'remote_friend')) {
-                        if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                            $this->log(elgg_echo('activitypub:user:remove:remote_friend:failure', [$user->getDisplayName()]));
+                        if (elgg()->activityPubLogger->isEnabled('activity')) {
+                            elgg()->activityPubLogger->log(elgg_echo('activitypub:user:remove:remote_friend:failure', [$user->getDisplayName()]));
                         }
                         return false;
                     }
@@ -1776,8 +1774,8 @@ class ActivityPubActivity extends \ElggObject
 
                 if ((int) $group->owner_guid !== (int) $follower->guid) {
                     if (!$group->leave($follower)) {
-                        if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                            $this->log(elgg_echo('groups:cantleave'));
+                        if (elgg()->activityPubLogger->isEnabled('activity')) {
+                            elgg()->activityPubLogger->log(elgg_echo('groups:cantleave'));
                         }
                         return false;
                     }
@@ -1785,8 +1783,8 @@ class ActivityPubActivity extends \ElggObject
 
                 if ($follower->isRemote($group)) {
                     if (!$follower->removeRelationship((int) $group->guid, 'remote_member')) {
-                        if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                            $this->log(elgg_echo('activitypub:group:remove:remote_member:failure', [(string) $group->getDisplayName()]));
+                        if (elgg()->activityPubLogger->isEnabled('activity')) {
+                            elgg()->activityPubLogger->log(elgg_echo('activitypub:group:remove:remote_member:failure', [(string) $group->getDisplayName()]));
                         }
                         return false;
                     }
@@ -1813,22 +1811,22 @@ class ActivityPubActivity extends \ElggObject
                 $actor = $this->setFederatedUser($uri);
 
                 if (!$actor instanceof FederatedUser) {
-                    if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                        $this->log('No found FederatedUser for activity: ' . (int) $this->guid);
+                    if (elgg()->activityPubLogger->isEnabled('activity')) {
+                        elgg()->activityPubLogger->log('No found FederatedUser for activity: ' . (int) $this->guid);
                     }
                     return false;
                 }
 
                 if (!$entity->canAnnotate((int) $actor->guid, 'likes')) {
-                    if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                        $this->log(elgg_echo('likes:failure') . ' : canNotAnnotate');
+                    if (elgg()->activityPubLogger->isEnabled('activity')) {
+                        elgg()->activityPubLogger->log(elgg_echo('likes:failure') . ' : canNotAnnotate');
                     }
                     return false;
                 }
 
                 if (elgg_annotation_exists($entity_guid, 'likes', (int) $actor->guid)) {
-                    if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                        $this->log(elgg_echo('likes:failure') . ' : annotationExists');
+                    if (elgg()->activityPubLogger->isEnabled('activity')) {
+                        elgg()->activityPubLogger->log(elgg_echo('likes:failure') . ' : annotationExists');
                     }
                     return false;
                 }
@@ -1837,8 +1835,8 @@ class ActivityPubActivity extends \ElggObject
 
                 // tell user annotation didn't work if that is the case
                 if (!$annotation_id) {
-                    if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                        $this->log(elgg_echo('likes:failure') . ' : noAnnotation');
+                    if (elgg()->activityPubLogger->isEnabled('activity')) {
+                        elgg()->activityPubLogger->log(elgg_echo('likes:failure') . ' : noAnnotation');
                     }
                     return false;
                 }
@@ -1895,8 +1893,8 @@ class ActivityPubActivity extends \ElggObject
                 $this->setMetadata('post_processed', 1);
                 $this->save();
             } catch (\Exception $e) {
-                if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                    $this->log('Error creating like: ' . $e->getMessage());
+                if (elgg()->activityPubLogger->isEnabled('activity')) {
+                    elgg()->activityPubLogger->log('Error creating like: ' . $e->getMessage());
                 }
                 return false;
             }
@@ -2001,15 +1999,15 @@ class ActivityPubActivity extends \ElggObject
         $data = \Elgg\ActivityPub\Services\ResolveService::getRemoteObject($uri);
 
         if (!$data || empty($data)) {
-            if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                $this->log(elgg_echo('EmptyData'));
+            if (elgg()->activityPubLogger->isEnabled('activity')) {
+                elgg()->activityPubLogger->log(elgg_echo('EmptyData'));
             }
             return null;
         }
 
         if (!isset($data['@context']) || !isset($data['type'])) {
-            if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                $this->log(elgg_echo('EmptyContextType'));
+            if (elgg()->activityPubLogger->isEnabled('activity')) {
+                elgg()->activityPubLogger->log(elgg_echo('EmptyContextType'));
             }
             return null;
         }
@@ -2033,8 +2031,8 @@ class ActivityPubActivity extends \ElggObject
         $follower->name = (string) $data['name'] ?? elgg()->activityPubUtility->getActorNameFromUrl($uri);
 
         if (!$follower->save()) {
-            if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                $this->log(elgg_echo('RemoteFriendNotSave'));
+            if (elgg()->activityPubLogger->isEnabled('activity')) {
+                elgg()->activityPubLogger->log(elgg_echo('RemoteFriendNotSave'));
             }
             return false;
         }
@@ -2077,8 +2075,8 @@ class ActivityPubActivity extends \ElggObject
         $follower->setProfileData('website', (string) $data['url'], ACCESS_PUBLIC);
 
         if (!$follower->save()) {
-            if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                $this->log(elgg_echo('RemoteFriendNotSave'));
+            if (elgg()->activityPubLogger->isEnabled('activity')) {
+                elgg()->activityPubLogger->log(elgg_echo('RemoteFriendNotSave'));
             }
             return false;
         }
@@ -2101,8 +2099,8 @@ class ActivityPubActivity extends \ElggObject
         } else {
             // Add friend
             if (!$follower->addFriend((int) $actor->guid, true)) {
-                if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                    $this->log(elgg_echo('friends:add:failure', [$actor->getDisplayName()]));
+                if (elgg()->activityPubLogger->isEnabled('activity')) {
+                    elgg()->activityPubLogger->log(elgg_echo('friends:add:failure', [$actor->getDisplayName()]));
                 }
                 return false;
             }
@@ -2138,8 +2136,8 @@ class ActivityPubActivity extends \ElggObject
 
         if ($join) {
             if (!$actor->join($follower, ['create_river_item' => true])) {
-                if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                    $this->log(elgg_echo('groups:cantjoin'));
+                if (elgg()->activityPubLogger->isEnabled('activity')) {
+                    elgg()->activityPubLogger->log(elgg_echo('groups:cantjoin'));
                 }
                 return false;
             }
@@ -2148,15 +2146,15 @@ class ActivityPubActivity extends \ElggObject
         }
 
         if ($follower->hasRelationship((int) $actor->guid, 'membership_request')) {
-            if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                $this->log(elgg_echo('groups:joinrequest:exists'));
+            if (elgg()->activityPubLogger->isEnabled('activity')) {
+                elgg()->activityPubLogger->log(elgg_echo('groups:joinrequest:exists'));
             }
             return false;
         }
 
         if (!$follower->addRelationship((int) $actor->guid, 'membership_request')) {
-            if ((bool) elgg_get_plugin_setting('log_activity_error', 'activitypub')) {
-                $this->log(elgg_echo('groups:joinrequestnotmade'));
+            if (elgg()->activityPubLogger->isEnabled('activity')) {
+                elgg()->activityPubLogger->log(elgg_echo('groups:joinrequestnotmade'));
             }
             return false;
         }
@@ -2282,17 +2280,5 @@ class ActivityPubActivity extends \ElggObject
         }
 
         return array_unique($recipients);
-    }
-
-    /** Logger */
-    public function log($message = '')
-    {
-        $log_file = elgg_get_data_path() . 'activitypub/logs/log_activity_error';
-
-        $log = new Logger('ActivityPub');
-        $log->pushHandler(new StreamHandler($log_file, Logger::WARNING));
-
-        // add records to the log
-        return $log->warning($message);
     }
 }

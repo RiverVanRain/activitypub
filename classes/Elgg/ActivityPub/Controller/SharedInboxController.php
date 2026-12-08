@@ -12,8 +12,6 @@ namespace Elgg\ActivityPub\Controller;
 
 use Elgg\ActivityPub\Entity\ActivityPubActivity;
 use Elgg\ActivityPub\Helpers\JsonLdHelper;
-use Monolog\Handler\StreamHandler;
-use Monolog\Logger;
 
 class SharedInboxController
 {
@@ -33,8 +31,8 @@ class SharedInboxController
         $payload = json_decode((string) $request->getHttpRequest()->getContent(), true);
 
         if (!isset($payload)) {
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:inbox:general:payload:empty', [(string) $request->getHttpRequest()->getContent()]), 'log_general_inbox_error');
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:general:payload:empty', [(string) $request->getHttpRequest()->getContent()]), 'inbox');
             }
 
             return $response;
@@ -48,8 +46,8 @@ class SharedInboxController
         $id = JsonLdHelper::getValueOrId($payload['id']);
 
         if (empty($actor) || empty($id)) {
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:inbox:general:payload:empty:actor', [(string) $request->getHttpRequest()->getContent()]), 'log_general_inbox_error');
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:general:payload:empty:actor', [(string) $request->getHttpRequest()->getContent()]), 'inbox');
             }
 
             return $response;
@@ -68,8 +66,8 @@ class SharedInboxController
                     try {
                         elgg()->activityPubSignature->verifySignature($request->getHttpRequest(), $actor, elgg()->activityPubUtility->getServer());
                     } catch (\Exception $e) {
-                        if ((bool) elgg_get_plugin_setting('log_error_signature', 'activitypub')) {
-                            $this->log(elgg_echo('activitypub:inbox:signature:exception', [$e->getMessage()]), 'log_error_signature');
+                        if (elgg()->activityPubLogger->isEnabled('signature')) {
+                            elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:signature:exception', [$e->getMessage()]), 'signature');
                         }
                     }
 
@@ -99,8 +97,8 @@ class SharedInboxController
 
                         if ((bool) $activity->preInboxSave($entity)) {
                             $activity->save();
-                        } elseif ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                            $this->log(elgg_echo('activitypub:inbox:unsaved', [print_r($payload, true)]), 'log_general_inbox_error');
+                        } elseif (elgg()->activityPubLogger->isEnabled('inbox')) {
+                            elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:unsaved', [print_r($payload, true)]), 'inbox');
                         }
                     });
 
@@ -118,8 +116,8 @@ class SharedInboxController
 
                 $response = new \Elgg\Http\ErrorResponse('', $status);
 
-                if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                    $this->log(elgg_echo('activitypub:inbox:general:blocked', [$actor]), 'log_general_inbox_error');
+                if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                    elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:general:blocked', [$actor]), 'inbox');
                 }
             }
 
@@ -128,8 +126,8 @@ class SharedInboxController
                 'Content-Type' => 'application/activity+json; charset=utf-8',
             ]);
         } catch (\Exception $e) {
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:inbox:general:error', [$e->getMessage(), (string) $request->getHttpRequest()->getContent()]), 'log_general_inbox_error');
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:general:error', [$e->getMessage(), (string) $request->getHttpRequest()->getContent()]), 'inbox');
             }
         }
 
@@ -191,21 +189,5 @@ class SharedInboxController
         }
 
         return $object;
-    }
-
-    /** Logger */
-    public function log($message = '', $log_type = 'log_general_inbox_error')
-    {
-        if ($log_type === 'log_error_signature') {
-            $log_file = elgg_get_data_path() . 'activitypub/logs/log_error_signature';
-        } else {
-            $log_file = elgg_get_data_path() . 'activitypub/logs/log_general_inbox_error';
-        }
-
-        $log = new Logger('ActivityPub');
-        $log->pushHandler(new StreamHandler($log_file, Logger::WARNING));
-
-        // add records to the log
-        return $log->warning($message);
     }
 }

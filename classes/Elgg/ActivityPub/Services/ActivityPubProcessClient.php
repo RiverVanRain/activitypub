@@ -5,8 +5,6 @@ namespace Elgg\ActivityPub\Services;
 use Elgg\ActivityPub\Entity\ActivityPubActivity;
 use Elgg\Traits\Di\ServiceFacade;
 use GuzzleHttp\Exception\RequestException;
-use Monolog\Handler\StreamHandler;
-use Monolog\Logger;
 
 class ActivityPubProcessClient
 {
@@ -91,8 +89,8 @@ class ActivityPubProcessClient
                         }
                     }
 
-                    if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                        $this->log("buildActivity:\n" . print_r($build, true));
+                    if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                        elgg()->activityPubLogger->log("buildActivity:\n" . print_r($build, true));
                     }
 
                     // Add followers.
@@ -138,8 +136,8 @@ class ActivityPubProcessClient
                         $inboxes[$parsed['host']][] = $target;
                     }
 
-                    if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                        $this->log("inboxes:\n" . print_r($inboxes, true));
+                    if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                        elgg()->activityPubLogger->log("inboxes:\n" . print_r($inboxes, true));
                     }
 
                     if (!empty($inboxes)) {
@@ -148,8 +146,8 @@ class ActivityPubProcessClient
                         }
                     }
                 } catch (\Exception $e) {
-                    if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                        $this->log("Outbox prepare general exception in {$e->getFile()} line {$e->getLine()} for {$activity->id()}: {$e->getMessage()}");
+                    if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                        elgg()->activityPubLogger->log("Outbox prepare general exception in {$e->getFile()} line {$e->getLine()} for {$activity->id()}: {$e->getMessage()}");
                     }
                 }
 
@@ -283,19 +281,19 @@ class ActivityPubProcessClient
                         $code = $response->getStatusCode();
                         $body = (string) $response->getBody();
 
-                        if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                            $this->log("Outbox response to {$inbox} for {$activity->guid}: code: {$code} - {$body}");
+                        if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                            elgg()->activityPubLogger->log("Outbox response to {$inbox} for {$activity->guid}: code: {$code} - {$body}");
                         }
                     } catch (RequestException $e) {
-                        if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                            $this->log("Outbox exception to {$inbox} for {$activity->guid} to {$inbox}: {$e->getMessage()}");
+                        if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                            elgg()->activityPubLogger->log("Outbox exception to {$inbox} for {$activity->guid} to {$inbox}: {$e->getMessage()}");
                         }
                     }
                 }
             }
         } catch (\Exception $e) {
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log("Outbox general exception in {$e->getFile()} line {$e->getLine()} for {$activity->guid}: {$e->getMessage()}");
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log("Outbox general exception in {$e->getFile()} line {$e->getLine()} for {$activity->guid}: {$e->getMessage()}");
             }
         }
     }
@@ -339,8 +337,8 @@ class ActivityPubProcessClient
                     $result = $activity->doInboxProcess();
 
                     if ($result === false) {
-                        if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                            $this->log(elgg_echo('activitypub:inbox:general:exception', [__FILE__, __LINE__, (int) $activity->guid, 'doInboxProcess returned false']));
+                        if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                            elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:general:exception', [__FILE__, __LINE__, (int) $activity->guid, 'doInboxProcess returned false']));
                         }
 
                         $activity->setMetadata('queued', 0);
@@ -348,8 +346,8 @@ class ActivityPubProcessClient
                         continue;
                     }
                 } catch (\Exception $e) {
-                    if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                        $this->log(elgg_echo('activitypub:inbox:general:exception', [$e->getFile(), $e->getLine(), (int) $activity->guid, $e->getMessage()]));
+                    if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                        elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:general:exception', [$e->getFile(), $e->getLine(), (int) $activity->guid, $e->getMessage()]));
                     }
 
                     continue;
@@ -363,8 +361,8 @@ class ActivityPubProcessClient
                     $activity->save();
                     $result = $activity->postSaveProcess();
                     if ($result === false) {
-                        if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                            $this->log(elgg_echo('activitypub:inbox:general:exception', [__FILE__, __LINE__, (int) $activity->guid, 'postSaveProcess returned false']));
+                        if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                            elgg()->activityPubLogger->log(elgg_echo('activitypub:inbox:general:exception', [__FILE__, __LINE__, (int) $activity->guid, 'postSaveProcess returned false']));
                         }
                         
                         continue;
@@ -393,17 +391,5 @@ class ActivityPubProcessClient
         }
 
         return $return;
-    }
-
-    /** Logger */
-    public function log($message = '')
-    {
-        $log_file = elgg_get_data_path() . 'activitypub/logs/log_general_inbox_error';
-
-        $log = new Logger('ActivityPub');
-        $log->pushHandler(new StreamHandler($log_file, Logger::WARNING));
-
-        // add records to the log
-        return $log->warning($message);
     }
 }

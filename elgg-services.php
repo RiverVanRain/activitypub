@@ -17,6 +17,7 @@ return [
     'activityPubProcessCollection' => \DI\create(\Elgg\ActivityPub\Services\ProcessCollectionService::class),
     'activityPubReader' => \DI\create(\Elgg\ActivityPub\Services\Reader::class),
     'activityPubMediaCache' => \DI\create(\Elgg\ActivityPub\Services\MediaCache::class),
+    'activityPubLogger' => \DI\create(\Elgg\ActivityPub\Services\ActivityPubLogger::class),
 
     'webfingerService' => \DI\create(\Elgg\ActivityPub\WebFinger\WebfingerService::class),
 

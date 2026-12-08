@@ -11,8 +11,6 @@
 namespace Elgg\ActivityPub\Events\Objects;
 
 use Elgg\ActivityPub\Entity\ActivityPubActivity;
-use Monolog\Handler\StreamHandler;
-use Monolog\Logger;
 
 class OnTheWireCreate
 {
@@ -66,8 +64,8 @@ class OnTheWireCreate
         $object->published_status = 'published';
 
         if (!$object->save()) {
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:object:save:error', ['Event: OnTheWireCreate, Object GUID: ' . (int) $object->guid]), 'log_general_inbox_error');
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:object:save:error', ['Event: OnTheWireCreate, Object GUID: ' . (int) $object->guid]), 'inbox');
             }
             return false;
         }
@@ -91,23 +89,11 @@ class OnTheWireCreate
             }
 
             if (!$announce->save()) {
-                if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                    $this->log(elgg_echo('activitypub:activitypub_activity:save:error', ['Event: OnGroupObjectCreate, Group GUID: ' . (int) $group->guid . ', Activity GUID: ' . (int) $activity->guid]));
+                if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                    elgg()->activityPubLogger->log(elgg_echo('activitypub:activitypub_activity:save:error', ['Event: OnGroupObjectCreate, Group GUID: ' . (int) $group->guid . ', Activity GUID: ' . (int) $activity->guid]));
                 }
                 return false;
             }
         }
-    }
-
-    /** Logger */
-    public function log($message = '')
-    {
-        $log_file = elgg_get_data_path() . 'activitypub/logs/log_general_inbox_error';
-
-        $log = new Logger('ActivityPub');
-        $log->pushHandler(new StreamHandler($log_file, Logger::WARNING));
-
-        // add records to the log
-        return $log->warning($message);
     }
 }

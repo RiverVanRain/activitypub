@@ -11,8 +11,6 @@
 namespace Elgg\ActivityPub\Events\Annotations;
 
 use Elgg\ActivityPub\Entity\ActivityPubActivity;
-use Monolog\Handler\StreamHandler;
-use Monolog\Logger;
 
 class OnAnnotationCreate
 {
@@ -67,21 +65,9 @@ class OnAnnotationCreate
         }
 
         if (!$activity->save()) {
-            if ((bool) elgg_get_plugin_setting('log_general_inbox_error', 'activitypub')) {
-                $this->log(elgg_echo('activitypub:activitypub_activity:save:error', ['Event: OnAnnotationCreate, Object GUID: ' . $entity->guid]), 'log_general_inbox_error');
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log(elgg_echo('activitypub:activitypub_activity:save:error', ['Event: OnAnnotationCreate, Object GUID: ' . $entity->guid]), 'inbox');
             }
         }
-    }
-
-    /** Logger */
-    public function log($message = '')
-    {
-        $log_file = elgg_get_data_path() . 'activitypub/logs/log_general_inbox_error';
-
-        $log = new Logger('ActivityPub');
-        $log->pushHandler(new StreamHandler($log_file, Logger::WARNING));
-
-        // add records to the log
-        return $log->warning($message);
     }
 }
