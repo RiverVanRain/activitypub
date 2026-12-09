@@ -80,9 +80,12 @@ class InboxController
                 // followee of the current user.
                 try {
                     $published = elgg()->activityPubSignature->verifySignature($request->getHttpRequest(), $actor, elgg()->activityPubUtility->getServer());
+                    $inbox_require_follow = (bool) elgg_get_plugin_setting('inbox_require_follow', 'activitypub');
 
-                    if (!$published && isset($payload['type']) && in_array($payload['type'], elgg()->activityPubUtility->getTimelineTypes())) {
-                        $published = $this->isFollowee($actor, (int) $entity->guid);
+                    if (isset($payload['type']) && in_array($payload['type'], elgg()->activityPubUtility->getTimelineTypes())) {
+                        if ($inbox_require_follow || !$published) {
+                            $published = $this->isFollowee($actor, (int) $entity->guid);
+                        }
                     }
                 } catch (\Exception $e) {
                     $published = false;

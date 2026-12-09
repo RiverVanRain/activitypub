@@ -531,6 +531,8 @@ return [
         'remove_outbox_activities' => false,
         'process_inbox_handler' => false,
         'remove_inbox_activities' => false,
+        'inbox_shared_enabled' => false,
+        'inbox_require_follow' => false,
         'import_inbox' => 'disable',
         'log_general_inbox_error' => false,
         'log_error_signature' => false,

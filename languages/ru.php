@@ -85,6 +85,12 @@ return [
     'settings:activitypub:inbox:import_inbox' => 'Интервал импорта входящих',
     'settings:activitypub:inbox:import_inbox:help' => "<div>Если ваша входящая не получает активность от удаленного пользователя, вы можете импортировать её принудительно. Установите интервал, когда крон будет проверять все исходящие всех удаленных пользователей, которые подписаны на ваших локальных пользователей. По умолчанию импорт отключен.</div>
 Примечание: Это может увеличить нагрузку на ваш сервер.",
+    'settings:activitypub:inbox:inbox_shared_enabled' => 'Включить общую входящую',
+    'settings:activitypub:inbox:inbox_shared_enabled:help' => 'Разрешить удаленным серверам публиковать действия в общую входящую без подписки локального пользователя.',
+    'settings:activitypub:inbox:inbox_require_follow' => 'Требовать подписку для действий временной шкалы',
+    'settings:activitypub:inbox:inbox_require_follow:help' => 'Когда включено, действия временной шкалы (Create, Announce, Like и т.д.) публикуются только если актор подписан хотя бы одним локальным пользователем, даже с действительной подписью.',
+    'activitypub:inbox:shared:disabled' => 'Общая входящая не включена',
+    'activitypub:inbox:shared:not_followed' => 'Актор не подписан ни одним локальным пользователем',
 
     'settings:activitypub:server' => 'Сервер',
     'settings:activitypub:server:instance' => 'Параметры экземпляра',

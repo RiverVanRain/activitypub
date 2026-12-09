@@ -107,6 +107,26 @@ echo elgg_view_field([
             'checked' => (bool) $entity->remove_inbox_activities,
             'switch' => true,
         ],
+        [
+            '#type' => 'checkbox',
+            '#label' => elgg_echo('settings:activitypub:inbox:inbox_shared_enabled'),
+            '#help' => elgg_echo('settings:activitypub:inbox:inbox_shared_enabled:help'),
+            'name' => 'params[inbox_shared_enabled]',
+            'value' => 1,
+            'default' => 0,
+            'checked' => (bool) $entity->inbox_shared_enabled,
+            'switch' => true,
+        ],
+        [
+            '#type' => 'checkbox',
+            '#label' => elgg_echo('settings:activitypub:inbox:inbox_require_follow'),
+            '#help' => elgg_echo('settings:activitypub:inbox:inbox_require_follow:help'),
+            'name' => 'params[inbox_require_follow]',
+            'value' => 1,
+            'default' => 0,
+            'checked' => (bool) $entity->inbox_require_follow,
+            'switch' => true,
+        ],
     ],
 ]);
 

@@ -87,6 +87,12 @@ return [
     'settings:activitypub:inbox:import_inbox' => 'Interval to import inboxes',
     'settings:activitypub:inbox:import_inbox:help' => "<div>If your inbox does not receive activity from the remote user, you can import it forcibly. Set the interval when the cron will check all outboxes of all remote users who followed your local users. By default, import is disabled.</div>
 Note: This may increase the load on your server.",
+    'settings:activitypub:inbox:inbox_shared_enabled' => 'Enable shared inbox',
+    'settings:activitypub:inbox:inbox_shared_enabled:help' => 'Allow remote servers to post activities to the shared inbox without being followed by a local user.',
+    'settings:activitypub:inbox:inbox_require_follow' => 'Require follow for timeline activities',
+    'settings:activitypub:inbox:inbox_require_follow:help' => 'When enabled, timeline activities (Create, Announce, Like, etc.) are only published if the actor is followed by at least one local user, even with a valid signature.',
+    'activitypub:inbox:shared:disabled' => 'Shared inbox is not enabled',
+    'activitypub:inbox:shared:not_followed' => 'Actor is not followed by any local user',
 
     'settings:activitypub:server' => 'Server',
     'settings:activitypub:server:instance' => 'Instance parameters',
