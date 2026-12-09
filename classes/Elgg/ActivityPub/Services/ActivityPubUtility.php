@@ -119,6 +119,60 @@ class ActivityPubUtility
     }
 
     /**
+     * Checks whether a host is allowed as an outbound ActivityPub fetch target.
+     * Rejects localhost, .local domains, loopback addresses, and RFC 1918 / RFC 4193
+     * private ranges to prevent SSRF attacks.
+     *
+     * @param string $host
+     * @return bool
+     */
+    public function hostIsPublic(string $host): bool
+    {
+        if (empty($host)) {
+            return false;
+        }
+
+        $host = strtolower($host);
+
+        // Reject localhost and .local domains.
+        if ($host === 'localhost' || $host === 'localhost.localdomain' || str_ends_with($host, '.local')) {
+            return false;
+        }
+
+        // Reject IPv4 loopback and private ranges (RFC 1918).
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $ip = ip2long($host);
+            if ($ip === false || $ip === null) {
+                return false;
+            }
+            $long = (int) sprintf('%u', $ip);
+            $privateRanges = [
+                ['start' => ip2long('10.0.0.0'), 'end' => ip2long('10.255.255.255')],
+                ['start' => ip2long('172.16.0.0'), 'end' => ip2long('172.31.255.255')],
+                ['start' => ip2long('192.168.0.0'), 'end' => ip2long('192.168.255.255')],
+            ];
+            foreach ($privateRanges as $range) {
+                if ($long >= (int) sprintf('%u', $range['start']) && $long <= (int) sprintf('%u', $range['end'])) {
+                    return false;
+                }
+            }
+        }
+
+        // Reject IPv6 loopback and unique/local addresses (::1, fc00::/7, fe80::/10).
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            $ip = inet_pton($host);
+            if ($ip === false || $ip === null) {
+                return false;
+            }
+            if ($ip[0] === "\x01" || ($ip[0] & 0xfd) === 0xfd || ($ip[0] & 0xffc0) === 0xfe80) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * ActivityPub actor image
      *
      * @param \ElggUser|\ElggGroup $actor    The ActivityPub actor

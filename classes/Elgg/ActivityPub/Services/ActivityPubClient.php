@@ -105,6 +105,13 @@ class ActivityPubClient
             $opts['proxy'] = $httpProxy;
         }
 
+        if (!elgg()->activityPubUtility->hostIsPublic($host)) {
+            throw new \GuzzleHttp\Exception\ConnectException(
+                "SSRF blocked: outbound request to host '$host' is not allowed",
+                $request
+            );
+        }
+
         $json = $this->httpClient->send($request, $opts);
 
         return $json;
