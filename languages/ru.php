@@ -89,6 +89,10 @@ return [
     'settings:activitypub:inbox:inbox_shared_enabled:help' => 'Разрешить удаленным серверам публиковать действия в общую входящую без подписки локального пользователя.',
     'settings:activitypub:inbox:inbox_require_follow' => 'Требовать подписку для действий временной шкалы',
     'settings:activitypub:inbox:inbox_require_follow:help' => 'Когда включено, действия временной шкалы (Create, Announce, Like и т.д.) публикуются только если актор подписан хотя бы одним локальным пользователем, даже с действительной подписью.',
+    'settings:activitypub:inbox:inbox_backfill_follow' => 'Заполнять входящую при подписке на нового пользователя',
+    'settings:activitypub:inbox:inbox_backfill_follow:help' => 'Если действий ещё нет, последние статусы пользователя будут импортированы и созданы элементы временной шкалы. Если статусы уже существуют, будут созданы только элементы временной шкалы.',
+    'settings:activitypub:inbox:inbox_backfill_amount' => 'Количество действий для получения от подписываемых пользователей',
+    'settings:activitypub:inbox:inbox_backfill_amount:help' => 'Количество недавних действий для импорта при заполнении входящей после принятия подписки.',
     'activitypub:inbox:shared:disabled' => 'Общая входящая не включена',
     'activitypub:inbox:shared:not_followed' => 'Актор не подписан ни одним локальным пользователем',
 

@@ -127,6 +127,25 @@ echo elgg_view_field([
             'checked' => (bool) $entity->inbox_require_follow,
             'switch' => true,
         ],
+        [
+            '#type' => 'checkbox',
+            '#label' => elgg_echo('settings:activitypub:inbox:inbox_backfill_follow'),
+            '#help' => elgg_echo('settings:activitypub:inbox:inbox_backfill_follow:help'),
+            'name' => 'params[inbox_backfill_follow]',
+            'value' => 1,
+            'default' => 0,
+            'checked' => (bool) $entity->inbox_backfill_follow,
+            'switch' => true,
+        ],
+        [
+            '#type' => 'number',
+            '#label' => elgg_echo('settings:activitypub:inbox:inbox_backfill_amount'),
+            '#help' => elgg_echo('settings:activitypub:inbox:inbox_backfill_amount:help'),
+            'name' => 'params[inbox_backfill_amount]',
+            'value' => (int) $entity->inbox_backfill_amount,
+            'min' => 1,
+            'max' => 20,
+        ],
     ],
 ]);
 

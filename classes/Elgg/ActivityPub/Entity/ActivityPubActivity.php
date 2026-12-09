@@ -1608,6 +1608,11 @@ class ActivityPubActivity extends \ElggObject
 
                             $this->setMetadata('post_processed', 1);
                             $this->save();
+
+                            // Backfill inbox on follow accept.
+                            if ((bool) elgg_get_plugin_setting('inbox_backfill_follow', 'activitypub')) {
+                                $this->backfillInboxOnAccept();
+                            }
                         } catch (\Exception $e) {
                             if (elgg()->activityPubLogger->isEnabled('activity')) {
                                 elgg()->activityPubLogger->log("Error creating FederatedEntity for activity {$activity->guid}: {$e->getMessage()}");
@@ -1903,6 +1908,129 @@ class ActivityPubActivity extends \ElggObject
         // WIP - Incoming Dislike request.
 
         return false;
+    }
+
+    /**
+     * Backfill inbox on follow accept.
+     *
+     * When we receive an Accept for a Follow we sent, fetch the remote actor's
+     * recent outbox items and import them as inbox activities so the social
+     * graph stays populated.
+     *
+     * @return void
+     */
+    protected function backfillInboxOnAccept()
+    {
+        $actor = $this->getActor();
+        if (empty($actor)) {
+            return;
+        }
+
+        $amount = (int) elgg_get_plugin_setting('inbox_backfill_amount', 'activitypub');
+        if ($amount < 1) {
+            $amount = 5;
+        }
+
+        // Resolve the remote actor to get their outbox.
+        $resolved = \Elgg\ActivityPub\Services\ResolveService::getRemoteObject($actor);
+        if (!$resolved || !isset($resolved['outbox'])) {
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log("Backfill inbox: could not resolve outbox for actor {$actor}.");
+            }
+            return;
+        }
+
+        $outbox_url = (string) $resolved['outbox'];
+
+        try {
+            $response = elgg()->activityPubClient->request('GET', $outbox_url);
+            $data = json_decode($response->getBody()->getContents(), true);
+
+            if (!isset($data['orderedItems']) || !is_array($data['orderedItems'])) {
+                return;
+            }
+
+            $count = 0;
+
+            foreach ($data['orderedItems'] as $payload) {
+                if ($count >= $amount) {
+                    break;
+                }
+
+                if (!isset($payload['type']) || $payload['type'] !== 'Create') {
+                    continue;
+                }
+
+                if (!isset($payload['object']) || !is_array($payload['object'])) {
+                    continue;
+                }
+
+                $object_id = (string) ($payload['object']['id'] ?? '');
+                if (empty($object_id)) {
+                    continue;
+                }
+
+                // Skip if already imported.
+                $existing = elgg_call(ELGG_IGNORE_ACCESS, function () use ($object_id) {
+                    return elgg_get_entities([
+                        'type' => 'object',
+                        'subtype' => ActivityPubActivity::SUBTYPE,
+                        'metadata_name_value_pairs' => [
+                            [
+                                'name' => 'external_id',
+                                'value' => $object_id,
+                            ],
+                            [
+                                'name' => 'collection',
+                                'value' => ActivityPubActivity::INBOX,
+                            ],
+                        ],
+                        'limit' => 1,
+                    ]);
+                });
+
+                if (!empty($existing)) {
+                    continue;
+                }
+
+                $activity = new ActivityPubActivity();
+                $activity->owner_guid = (int) $this->owner_guid;
+                $activity->access_id = ACCESS_PUBLIC;
+                $activity->setMetadata('collection', ActivityPubActivity::INBOX);
+                $activity->setMetadata('activity_type', 'Create');
+                $activity->setMetadata('external_id', $object_id);
+                $activity->setMetadata('actor', $actor);
+                $activity->setMetadata('activity_object', $object_id);
+                $activity->setMetadata('processed', 1);
+                $activity->setMetadata('status', 1);
+                $activity->setMetadata('queued', 0);
+                $activity->setMetadata('post_processed', 1);
+
+                if (!empty($payload['object']['published'])) {
+                    $activity->time_created = (int) strtotime($payload['object']['published']);
+                    $activity->time_updated = $activity->time_created;
+                }
+
+                $activity->payload = json_encode($payload);
+
+                if (!$activity->save()) {
+                    if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                        elgg()->activityPubLogger->log("Backfill inbox: failed to save activity from actor {$actor}.");
+                    }
+                    continue;
+                }
+
+                $count++;
+            }
+
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log("Backfilled {$count} activities from actor {$actor} after follow accept.");
+            }
+        } catch (\Exception $e) {
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log("Error backfilling inbox for actor {$actor}: {$e->getMessage()}");
+            }
+        }
     }
 
     /**

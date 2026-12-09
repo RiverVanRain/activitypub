@@ -533,6 +533,8 @@ return [
         'remove_inbox_activities' => false,
         'inbox_shared_enabled' => false,
         'inbox_require_follow' => false,
+        'inbox_backfill_follow' => false,
+        'inbox_backfill_amount' => 5,
         'import_inbox' => 'disable',
         'log_general_inbox_error' => false,
         'log_error_signature' => false,
