@@ -215,6 +215,13 @@ class ActivityPubProcessClient
                     if (is_string($inbox)) {
                         $inboxes[$inbox] = $inbox;
                     }
+                } else {
+                    // Remote actor could not be resolved (404 Gone, 404 Not Found, timeout,
+                    // certificate error, etc.). Unpublish follow/accept activities pointing
+                    // to this dead actor so the social graph stays consistent.
+                    if (in_array($activity->getActivityType(), ['Follow', 'Join', 'Accept'])) {
+                        $this->unpublishFollowsAndAcceptsByActor($target);
+                    }
                 }
             }
 
@@ -291,6 +298,18 @@ class ActivityPubProcessClient
                     } catch (RequestException $e) {
                         if (elgg()->activityPubLogger->isEnabled('inbox')) {
                             elgg()->activityPubLogger->log("Outbox exception to {$inbox} for {$activity->guid} to {$inbox}: {$e->getMessage()}");
+                        }
+
+                        // Unpublish follow/accept activities if the remote actor is gone or unreachable.
+                        $message = $e->getMessage();
+                        if (str_contains($message, '410 Gone')
+                            || str_contains($message, '404 Not Found')
+                            || str_contains($message, 'Connection timed out')
+                            || str_contains($message, 'no alternative certificate')) {
+                            $actor = $this->deriveActorFromInbox($inbox);
+                            if ($actor) {
+                                $this->unpublishFollowsAndAcceptsByActor($actor);
+                            }
                         }
                     }
                 }
@@ -399,5 +418,126 @@ class ActivityPubProcessClient
         }
 
         return $return;
+    }
+
+    /**
+     * Unpublishes follow/accept activities related to a given actor.
+     *
+     * When a remote actor can no longer be resolved (404 Gone, 404 Not Found,
+     * timeout, certificate error), the follow and accept activities pointing to
+     * or from that actor are unpublished so the social graph stays consistent.
+     *
+     * @param string $actor The actor URL that could not be resolved.
+     * @return void
+     */
+    protected function unpublishFollowsAndAcceptsByActor(string $actor)
+    {
+        $types = ['Follow', 'Join', 'Accept'];
+
+        // Activities where this actor is the object (we followed/accepted them).
+        $activities = elgg_call(ELGG_IGNORE_ACCESS, function () use ($actor, $types) {
+            return elgg_get_entities([
+                'type' => 'object',
+                'subtype' => ActivityPubActivity::SUBTYPE,
+                'metadata_name_value_pairs' => [
+                    [
+                        'name' => 'collection',
+                        'value' => ActivityPubActivity::OUTBOX,
+                    ],
+                    [
+                        'name' => 'activity_type',
+                        'value' => $types,
+                    ],
+                    [
+                        'name' => 'activity_object',
+                        'value' => $actor,
+                    ],
+                ],
+                'limit' => false,
+                'batch' => true,
+                'batch_size' => 50,
+                'batch_inc_offset' => false,
+            ]);
+        });
+
+        foreach ($activities as $activity) {
+            $activity->setMetadata('status', 0);
+            $activity->save();
+
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log("Unpublished follow/accept activity {$activity->guid} after actor $actor could not be resolved.");
+            }
+        }
+
+        // Activities where this actor is the actor (they followed/accepted us).
+        $activities = elgg_call(ELGG_IGNORE_ACCESS, function () use ($actor, $types) {
+            return elgg_get_entities([
+                'type' => 'object',
+                'subtype' => ActivityPubActivity::SUBTYPE,
+                'metadata_name_value_pairs' => [
+                    [
+                        'name' => 'collection',
+                        'value' => ActivityPubActivity::OUTBOX,
+                    ],
+                    [
+                        'name' => 'activity_type',
+                        'value' => $types,
+                    ],
+                    [
+                        'name' => 'actor',
+                        'value' => $actor,
+                    ],
+                ],
+                'limit' => false,
+                'batch' => true,
+                'batch_size' => 50,
+                'batch_inc_offset' => false,
+            ]);
+        });
+
+        foreach ($activities as $activity) {
+            $activity->setMetadata('status', 0);
+            $activity->save();
+
+            if (elgg()->activityPubLogger->isEnabled('inbox')) {
+                elgg()->activityPubLogger->log("Unpublished follow/accept activity {$activity->guid} after actor $actor could not be resolved.");
+            }
+        }
+    }
+
+    /**
+     * Derives the actor URL from a personal inbox URL.
+     *
+     * Strips common inbox path suffixes (/inbox, /shared-inbox) from the inbox
+     * URL to recover the actor URL. Returns NULL for shared inboxes or when the
+     * actor cannot be derived reliably.
+     *
+     * @param string $inbox The inbox URL.
+     * @return string|null
+     */
+    protected function deriveActorFromInbox(string $inbox)
+    {
+        $parsed = parse_url($inbox);
+        if (!isset($parsed['path'])) {
+            return null;
+        }
+
+        $path = $parsed['path'];
+
+        // Personal inbox: {actor}/inbox
+        if (str_ends_with($path, '/inbox')) {
+            $actor_path = substr($path, 0, -strlen('/inbox'));
+            if ($actor_path !== '' && $actor_path !== '/') {
+                return (isset($parsed['scheme']) ? $parsed['scheme'] : 'https') . '://' . $parsed['host'] . $actor_path;
+            }
+            return null;
+        }
+
+        // Shared inbox: cannot derive a single actor.
+        if (str_ends_with($path, '/shared-inbox') || $path === '/inbox') {
+            return null;
+        }
+
+        return null;
     }
 }
