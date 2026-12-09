@@ -189,7 +189,7 @@ class MediaCache
         $site = elgg_get_site_entity();
         $tmp = new \ElggFile();
         $tmp->owner_guid = $site->guid;
-        $tmp->setFilename("activitypub/media_cache/tmp/$basename.$ext");
+        $tmp->setFilename("activitypub/media_cache/tmp/{$basename}.{$ext}");
         $tmp->open('write');
         $tmp->write($raw_bytes);
         $tmp->close();
@@ -203,7 +203,7 @@ class MediaCache
 
         $image = new \ElggFile();
         $image->owner_guid = $site->guid;
-        $image->setFilename("activitypub/media_cache/$folder/$basename.jpg");
+        $image->setFilename("activitypub/media_cache/{$folder}/{$basename}.jpg");
 
         $image->natural_width = $imagesize[0];
         $image->natural_height = $imagesize[1];
@@ -222,5 +222,72 @@ class MediaCache
         $tmp->delete();
 
         return $image;
+    }
+
+    /**
+     * Save video
+     *
+     * @param string $url URL of the resource
+     * @param string $folder Directory to save videos (e.g. 'videos')
+     *
+     * @return \ElggFile|false
+     */
+    public function applyVideoCache(string $url = '', string $folder = 'videos')
+    {
+        if (!$url) {
+            return false;
+        }
+
+        $mime = $this->getContentType($url);
+        switch ($mime) {
+            case 'video/mp4':
+                $ext = 'mp4';
+                break;
+            case 'video/webm':
+                $ext = 'webm';
+                break;
+            case 'video/ogg':
+                $ext = 'ogv';
+                break;
+            case 'video/quicktime':
+                $ext = 'mov';
+                break;
+            case 'video/x-msvideo':
+                $ext = 'avi';
+                break;
+            case 'video/x-matroska':
+                $ext = 'mkv';
+                break;
+            default:
+                return false;
+        }
+
+        $basename = sha1($url);
+        $raw_bytes = $this->read($url);
+        if (empty($raw_bytes)) {
+            return false;
+        }
+
+        $site = elgg_get_site_entity();
+        $tmp = new \ElggFile();
+        $tmp->owner_guid = $site->guid;
+        $tmp->setFilename("activitypub/media_cache/tmp/{$basename}.{$ext}");
+        $tmp->open('write');
+        $tmp->write($raw_bytes);
+        $tmp->close();
+        unset($raw_bytes);
+
+        $video = new \ElggFile();
+        $video->owner_guid = $site->guid;
+        $video->setFilename("activitypub/media_cache/{$folder}/{$basename}.{$ext}");
+
+        if (!copy($tmp->getFilenameOnFilestore(), $video->getFilenameOnFilestore())) {
+            $tmp->delete();
+            return false;
+        }
+
+        $tmp->delete();
+
+        return $video;
     }
 }
